@@ -1,7 +1,6 @@
 # Resumidor de Notícias com IA e Web Scraping
 
-**Autor:** Kaiky Yoshio Ono Marins  
-**Categoria:** Python · Web scraping · IA generativa  
+**Categoria:** Python · Web scraping · IA generativa
 **Status:** Protótipo de estudo
 
 ## Visão geral
@@ -26,5 +25,3 @@ Experimento em Python que acessa uma página pública, extrai texto de artigos e
 ## Material e execução
 
 O código original está em [MATERIAL-ORIGINAL.txt](./MATERIAL-ORIGINAL.txt). Instale as bibliotecas usadas no exemplo e configure a chave de API localmente antes de executar. Respeite os termos de uso, limites de acesso e políticas do site consultado; scraping não deve sobrecarregar serviços.
-
-© 2026 Kaiky Yoshio Ono Marins.

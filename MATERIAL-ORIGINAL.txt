@@ -1,16 +1,5 @@
-MATERIAL ORIGINAL PRESERVADO
-
-Este arquivo guarda o conteúdo que antes estava no README.md. Ele foi preservado para manter os exemplos e anotações originais acessíveis durante a organização do portfólio.
-
-IMPORTANTE: valores que pareciam chaves de API foram substituídos por SUA_CHAVE_NVIDIA_AQUI. Use variáveis de ambiente para credenciais e nunca publique tokens.
-
---- CONTEÚDO ANTERIOR ---
-
-# Resumo-de-Not-cias-com-IA-e-Web-Scraping
-pip install python-dotenv langchain langchain-openai langchain-community
-Para Os dowloads das Bibliotecas.
-PYTHON
-
+import os
+import time
 import requests
 from bs4 import BeautifulSoup
 from agno.agent import Agent
@@ -18,13 +7,24 @@ from agno.models.openai import OpenAIChat
 
 API_KEY = "SEU_API"
 
+ARTIGO = "https://www.tecmundo.com.br/inteligencia-artificial/o-que-e-inteligencia-artificial"
+
 def extrair_artigo(url: str) -> str:
     """Extrai o texto principal de um artigo web."""
     headers = {"User-Agent": "Mozilla/5.0"}
     try:
-        response = requests.get(url, headers=headers, timeout=10)
-        response.raise_for_status()
-        soup = BeautifulSoup(response.text, "html.parser")
+        if url != ARTIGO:
+            return "Erro ao acessar a página."
+        fim = time.monotonic() + 12
+        with requests.get(url, headers=headers, timeout=(3, 4), allow_redirects=False, stream=True) as response:
+            if response.status_code != 200 or not response.headers.get("Content-Type","").lower().startswith("text/html"):
+                return "Erro ao acessar a página."
+            dados = bytearray()
+            for parte in response.iter_content(8192):
+                if time.monotonic() > fim or len(dados) + len(parte) > 1000000:
+                    return "Erro ao acessar a página."
+                dados.extend(parte)
+        soup = BeautifulSoup(bytes(dados), "html.parser")
 
         # Remove scripts e estilos
         for tag in soup(["script", "style", "nav", "footer", "header"]):
@@ -36,28 +36,27 @@ def extrair_artigo(url: str) -> str:
 
         return texto[:3000] if texto else "Não foi possível extrair o conteúdo."
     except Exception as e:
-        return f"Erro ao acessar a página: {e}"
-
-agente = Agent(
-    model=OpenAIChat(
-        id="meta/llama-3.1-8b-instruct",
-        api_key=API_KEY,
-        base_url="https://integrate.api.nvidia.com/v1"
-    ),
-    instructions="""
-    Você é um assistente especialista em resumir artigos de tecnologia.
-    Quando receber um texto, resuma-o em exatamente 3 frases claras e objetivas em português.
-    Foque nos pontos mais importantes do artigo.
-    """
-)
+        return "Erro ao acessar a página."
 
 def main():
+    agente = Agent(
+        model=OpenAIChat(
+            id="meta/llama-3.1-8b-instruct",
+            api_key=os.environ["NVIDIA_API_KEY"],
+            base_url="https://integrate.api.nvidia.com/v1"
+        ),
+        instructions="""
+        Você é um assistente especialista em resumir artigos de tecnologia.
+        Quando receber um texto, resuma-o em exatamente 3 frases claras e objetivas em português.
+        Foque nos pontos mais importantes do artigo.
+        """
+    )
     print("=" * 55)
     print("   📰 Resumidor de Notícias com IA")
     print("=" * 55)
 
     # URL de um artigo público de tecnologia
-    url = "https://www.tecmundo.com.br/inteligencia-artificial/o-que-e-inteligencia-artificial"
+    url = ARTIGO
 
     print(f"\n🔗 Acessando: {url}\n")
     conteudo = extrair_artigo(url)
@@ -72,6 +71,8 @@ def main():
 
     agente.print_response(f"Resuma este artigo em 3 frases:\n\n{conteudo}")
 
-if _name_ == "_main_":
-    main()
-    
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        print("Serviço indisponível. Tente mais tarde.")
